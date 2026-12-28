@@ -21,7 +21,10 @@ const authenticate = async (request, response, next) => {
         request.user = user; 
         next();
     } catch(err) {
-        next(new Error(`Verification Failed: ${err.message}`));
+        response.status(401).json({
+            success: false,
+            msg: `Please log in again. Verification failed: ${err.message}`
+        });
     }
 };
 
