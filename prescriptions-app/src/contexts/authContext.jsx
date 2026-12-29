@@ -1,38 +1,36 @@
 import { useState, createContext } from "react";
-import { login, signup } from "../api/tasky-api";
+import { useQueryClient } from "@tanstack/react-query";
+import { login, signup } from "../api/prescriptions-api";
 
 export const AuthContext = createContext(null); //eslint-disable-line
 
 const AuthContextProvider = (props) => {
-  const existingToken = localStorage.getItem("token");
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authToken, setAuthToken] = useState(existingToken); //eslint-disable-line
-  const [userName, setUserName] = useState("");
+  const queryClient = useQueryClient();
 
-  //Function to put JWT token in local storage.
-  const setToken = (data) => {
-    localStorage.setItem("token", data);
-    setAuthToken(data);
-  }
+  // read local storage first, so refreshing the page does not log the user out
+  const [isAuthenticated, setIsAuthenticated] = useState(localStorage.getItem("token") !== null);
+  const [userName, setUserName] = useState(localStorage.getItem("userName") || "");
 
   const authenticate = async (username, password) => {
     const result = await login(username, password);
     if (result.token) {
-      setToken(result.token)
-      setIsAuthenticated(true);
+      localStorage.setItem("token", result.token);
+      localStorage.setItem("userName", username);
       setUserName(username);
+      setIsAuthenticated(true);
     }
     return result;
   };
 
-  const register = async (username, password) => {
-    const result = await signup(username, password);
-    return result;
-  };
+  const register = (username, password) => signup(username, password);
 
   const signout = () => {
-    setTimeout(() => setIsAuthenticated(false), 100);
-  }
+    localStorage.removeItem("token");
+    localStorage.removeItem("userName");
+    queryClient.clear(); // so the next user never sees this user's cached data
+    setUserName("");
+    setIsAuthenticated(false);
+  };
 
   return (
     <AuthContext.Provider
@@ -44,7 +42,7 @@ const AuthContextProvider = (props) => {
         userName
       }}
     >
-      {props.children} {/* eslint-disable-line */}
+      {props.children}
     </AuthContext.Provider>
   );
 };
