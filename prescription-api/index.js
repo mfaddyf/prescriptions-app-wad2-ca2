@@ -1,35 +1,47 @@
 import dotenv from 'dotenv';
 import cors from 'cors';
 import express from 'express';
-import tasksRouter from './api/tasks';
+import prescriptionsRouter from './api/prescriptions';
+import medicinesRouter from './api/medicines';
+import prescribersRouter from './api/prescribers';
 import usersRouter from './api/users';
 import authenticate from './authenticate';
 import './db';
 
 dotenv.config();
 
-const errHandler = (err, req, res, next) => {
-  /* if the error in development then send stack trace to display whole error,
-  if it's in production then just send error message  */
-  if(process.env.NODE_ENV === 'production') {
-    return res.status(500).send(`Something went wrong!`);
+// every error thrown in a route ends up here
+const errHandler = (err, req, res, next) => { // eslint-disable-line ?
+  // a mongoose validation rule failed: tell the user which one
+  if (err.name === 'ValidationError') {
+    const messages = Object.values(err.errors).map((error) => error.message);
+    return res.status(400).json({ success: false, msg: messages.join(' ') });
   }
-  res.status(500).send(`Hey!! You caught the error 👍👍. Here's the details: ${err.stack} `);
+  // in id in the url was not valid MongoDB id
+  if (err.name === 'CastError') {
+    return res.status(400).json({ success: false, msg: `Invalid ${err.path}.` });
+  }
+  console.error(err);
+  res.status(500).json({ success: false, msg: 'Something went wrong!' });
 };
 
 const app = express();
 const port = process.env.PORT;
 
-// Enable CORS for all requests
+// enable cors for all requests
 app.use(cors());
 
 app.use(express.static('public'));
 
 app.use(express.json());
 
-app.use('/api/tasks', authenticate, tasksRouter);
-
+// public route: sign up and log in
 app.use('/api/users', usersRouter);
+
+// protected routes: authenticate runs first and checks the JWT
+app.use('/api/prescriptions', authenticate, prescriptionsRouter);
+app.use('/api/medicines', authenticate, medicinesRouter);
+app.use('/api/prescribers', authenticate, prescribersRouter);
 
 app.use(errHandler);
 
