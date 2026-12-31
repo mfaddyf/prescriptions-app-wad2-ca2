@@ -1,31 +1,39 @@
 import { BrowserRouter, Route, Routes, Navigate } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import CssBaseline from "@mui/material/CssBaseline";
 import Header from "./components/SiteHeader";
+import StartPage from "./pages/startPage";
 import LoginPage from "./pages/loginPage";
 import SignupPage from "./pages/signupPage";
-import TasksPage from "./pages/tasksPage";
-import StartPage from "./pages/startPage";
-import ProfilePage from "./pages/profilePage";
 import AuthContextProvider from "./contexts/authContext";
-import ProtectedRoutes from "./protectedRoutes";
-import './App.css';
+
+// holds the cache of everything fetched with useQuery
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 360000, // use cached data for 6 minutes before fetching again
+      refetchOnWindowFocus: false,
+      retry: false
+    },
+  },
+});
 
 const App = () => {
   return (
-    <BrowserRouter>
-      <AuthContextProvider>
-        <Header />
-        <Routes>
-          <Route path="/" element={< StartPage />} />
-          <Route path="/login" element={< LoginPage />} />
-          <Route path="/signup" element={< SignupPage />} />
-          <Route path="/profile" element={< ProfilePage />} />
-          <Route element={<ProtectedRoutes />}>
-            <Route path="/tasks" element={< TasksPage />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" />} />
-        </Routes>
-      </AuthContextProvider>
-    </BrowserRouter>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthContextProvider>
+          <CssBaseline />
+          <Header />
+          <Routes>
+            <Route path="/" element={<StartPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="*" element={<Navigate to="/" />} />
+          </Routes>
+        </AuthContextProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 };
 

@@ -1,75 +1,62 @@
 import { useContext, useState } from "react";
-import { Navigate, useLocation } from "react-router";
+import { Link, Navigate, useLocation } from "react-router";
 import { AuthContext } from "../contexts/authContext";
-import { Link } from "react-router";
-import { Container, Typography, TextField, Button, Stack } from "@mui/material";
+import { Alert, Button, Container, Stack, TextField, Typography } from "@mui/material";
 
 const LoginPage = () => {
     const context = useContext(AuthContext);
+    const location = useLocation();
 
     const [userName, setUserName] = useState("");
     const [password, setPassword] = useState("");
     const [errorMessage, setErrorMessage] = useState("");
 
-    const login = async () => {
+    const handleLogin = async (event) => {
+        event.preventDefault();
         setErrorMessage("");
-        const result = await context.authenticate(userName, password);
-
-        if (!result.token) {
-            setErrorMessage(result.msg);
+        try {
+            const result = await context.authenticate(userName.trim(), password);
+            if (!result.token) setErrorMessage(result.msg);
+        } catch {
+            setErrorMessage("Could not reach the server. Is the API running?");
         }
     };
 
-    let location = useLocation();
+    // after login, go back to the protected page the user asked for, or to the list
+    const from = location.state?.from.pathname || "/prescriptions";
 
-    // Set 'from' to path where browser is redirected after a successful login - either / or the protected path user requested
-    const { from } = location.state ? { from: location.state.from.pathname } : { from: "/" };
-
-    if (context.isAuthenticated === true) {
-        return <Navigate to={from} />;
+    if (context.isAuthenticated) {
+        return <Navigate to={from} replace />;
     }
 
     return (
-        <Container maxWidth="xs" sx={{ mt: 4, textAlign: "center" }}>
-            <Stack spacing={2}>
-                <Typography variant="h4">
-                    Login page
-                </Typography>
-
-                <Typography>
-                    You must log in to view the protected pages
-                </Typography>
+        <Container component="main" maxWidth="xs">
+            <Stack component="form" spacing={2} onSubmit={handleLogin}>
+                <Typography variant="h4" component="h1">Log in</Typography>
 
                 <TextField
+                    required
                     id="username"
                     label="User name"
-                    onChange={e => {
-                        setUserName(e.target.value);
-                    }}
+                    value={userName}
+                    onChange={(e) => setUserName(e.target.value)}
                 />
 
                 <TextField
+                    required
                     id="password"
                     label="Password"
                     type="password"
-                    onChange={e => {
-                        setPassword(e.target.value);
-                    }}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                 />
 
-                {errorMessage && (
-                    <Typography color="error" role="alert">
-                        {errorMessage}
-                    </Typography>
-                )}
+                {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
-                <Button variant="contained" onClick={login}>
-                    Log in
-                </Button>
+                <Button type="submit" variant="contained">Log in</Button>
 
                 <Typography>
-                    Not Registered? {" "}
-                    <Link to="/signup">Sign Up!</Link>
+                    Not registered? <Link to="/signup">Sign up</Link>
                 </Typography>
             </Stack>
         </Container>

@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { Navigate } from "react-router";
 import { AuthContext } from "../contexts/authContext";
-import { Container, Typography, TextField, Button, Stack } from "@mui/material";
+import { Alert, Button, Container, Stack, TextField, Typography } from "@mui/material";
 
 const SignUpPage = () => {
   const context = useContext(AuthContext);
@@ -11,7 +11,8 @@ const SignUpPage = () => {
   const [registered, setRegistered] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const register = async () => {
+  const handleRegister = async (event) => {
+    event.preventDefault();
     setErrorMessage("");
 
     if (password !== passwordAgain) {
@@ -19,74 +20,62 @@ const SignUpPage = () => {
       return;
     }
 
-    const passwordRegEx = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    if (!passwordRegEx.test(password)) {
-      setErrorMessage("Password must meet the requirements shown above.");
-      return;
-    }
-
-    const result = await context.register(userName, password);
-
-    if (result.success) {
-      setRegistered(true);
-    } else {
-      setErrorMessage(result.msg);
+    try {
+      // The API checks the password rules and that the user name is free
+      const result = await context.register(userName, password);
+      if (result.success) {
+        setRegistered(true);
+      } else {
+        setErrorMessage(result.msg);
+      }
+    } catch {
+      setErrorMessage("Could not reach the server. Is the API running?");
     }
   };
 
-  if (registered === true) {
+  if (registered) {
     return <Navigate to="/login" />;
   }
 
   return (
-    <Container maxWidth="xs" sx={{ mt: 4, textAlign: "center" }}>
-      <Stack spacing={2}>
-        <Typography variant="h4">
-          SignUp page
-        </Typography>
+    <Container component="main" maxWidth="xs">
+      <Stack component="form" spacing={2} onSubmit={handleRegister}>
+        <Typography variant="h4" component="h1">Sign up</Typography>
 
         <Typography>
-          You must register a username and password to log in.
-          Usernames must be unique and passwords must contain a
-          minimum of 8 characters (with at least one uppercase
-          letter, one lowercase letter, one number, and one symbol).
+          Passwords need at least 8 characters, with one uppercase letter, one
+          lowercase letter, one number and one symbol (@$!%*?&).
         </Typography>
 
         <TextField
+          required
+          id="username"
           label="User name"
           value={userName}
-          onChange={e => {
-            setUserName(e.target.value);
-          }}
+          onChange={(e) => setUserName(e.target.value)}
         />
 
         <TextField
+          required
+          id="password"
           label="Password"
           type="password"
           value={password}
-          onChange={e => {
-            setPassword(e.target.value);
-          }}
+          onChange={(e) => setPassword(e.target.value)}
         />
 
         <TextField
+          required
+          id="password-again"
           label="Password again"
           type="password"
           value={passwordAgain}
-          onChange={e => {
-            setPasswordAgain(e.target.value);
-          }}
+          onChange={(e) => setPasswordAgain(e.target.value)}
         />
 
-        {errorMessage && (
-          <Typography color="error" role="alert">
-            {errorMessage}
-          </Typography>
-        )}
+        {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
 
-        <Button variant="contained" onClick={register}>
-          Register
-        </Button>
+        <Button type="submit" variant="contained">Register</Button>
       </Stack>
     </Container>
   );
