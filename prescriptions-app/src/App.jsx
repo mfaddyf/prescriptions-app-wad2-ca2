@@ -8,6 +8,7 @@ import SignupPage from "./pages/signupPage";
 import AuthContextProvider from "./contexts/authContext";
 import PrescriptionsPage from "./pages/prescriptionsPage";
 import ProtectedRoutes from "./protectedRoutes";
+import AddPrescriptionPage from "./pages/addPrescriptionPage";
 
 // holds the cache of everything fetched with useQuery
 const queryClient = new QueryClient({
@@ -34,6 +35,7 @@ const App = () => {
             <Route element={<ProtectedRoutes />}>
             <Route path="/prescriptions" element={<PrescriptionsPage />} />
             </Route>
+            <Route path="/prescriptions/add" element={<AddPrescriptionPage />} />
             <Route path="*" element={<Navigate to="/" />} />
           </Routes>
         </AuthContextProvider>
